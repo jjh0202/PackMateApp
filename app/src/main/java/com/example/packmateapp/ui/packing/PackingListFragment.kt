@@ -6,7 +6,9 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.StyleSpan
 import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -15,9 +17,12 @@ import com.example.packmateapp.R
 import com.example.packmateapp.data.PackRepository
 import com.example.packmateapp.data.entity.PackingItemEntity
 import com.example.packmateapp.data.entity.TripEntity
+import com.example.packmateapp.databinding.DialogItemEditBinding
 import com.example.packmateapp.databinding.FragmentPackingListBinding
+import com.example.packmateapp.model.ItemCategory
 import com.example.packmateapp.util.DateUtils
 import com.example.packmateapp.util.NavKeys
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
 class PackingListFragment : Fragment(R.layout.fragment_packing_list) {
@@ -40,6 +45,7 @@ class PackingListFragment : Fragment(R.layout.fragment_packing_list) {
 
         adapter = PackingAdapter(
             onCheckedChange = { item, isPacked -> onItemChecked(item, isPacked) },
+            onItemNameClick = { item -> showEditItemDialog(item) },
             onItemLongClick = { item -> deleteItem(item) }
         )
         binding.recyclerPacking.adapter = adapter
@@ -124,6 +130,65 @@ class PackingListFragment : Fragment(R.layout.fragment_packing_list) {
             ) {
                 val bundle = Bundle().apply { putLong(NavKeys.TRIP_ID, tripId) }
                 findNavController().navigate(R.id.action_packingListFragment_to_packCompleteFragment, bundle)
+            }
+        }
+    }
+
+    // 짐 이름을 눌렀을 때: 이름·카테고리·수량을 고치는 대화상자
+    private fun showEditItemDialog(item: PackingItemEntity) {
+        val dialogBinding = DialogItemEditBinding.inflate(layoutInflater)
+        val categories = ItemCategory.entries
+        var quantity = item.quantity.coerceAtLeast(1)
+
+        val spinnerAdapter = ArrayAdapter(requireContext(), R.layout.item_spinner, categories.map { it.label })
+        spinnerAdapter.setDropDownViewResource(R.layout.item_spinner)
+        dialogBinding.spinnerCategory.adapter = spinnerAdapter
+        dialogBinding.spinnerCategory.setSelection(categories.indexOf(ItemCategory.fromName(item.category)))
+
+        dialogBinding.etItemName.setText(item.name)
+        dialogBinding.etItemName.setSelection(item.name.length)
+        dialogBinding.tvQuantity.text = quantity.toString()
+        dialogBinding.btnMinus.setOnClickListener {
+            if (quantity > 1) {
+                quantity--
+                dialogBinding.tvQuantity.text = quantity.toString()
+            }
+        }
+        dialogBinding.btnPlus.setOnClickListener {
+            quantity++
+            dialogBinding.tvQuantity.text = quantity.toString()
+        }
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.dialog_edit_item_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.btn_cancel, null)
+            .setPositiveButton(R.string.btn_save, null)
+            .show()
+
+        // 이름이 비어 있으면 닫지 않도록 저장 버튼 동작을 직접 지정
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val name = dialogBinding.etItemName.text.toString().trim()
+            if (name.isEmpty()) {
+                dialogBinding.etItemName.error = getString(R.string.error_item_name_empty)
+                dialogBinding.etItemName.requestFocus()
+                return@setOnClickListener
+            }
+            // 체크 상태(isPacked)와 tripId는 그대로 두고 수정한 값만 바꾼다
+            val updated = item.copy(
+                name = name,
+                category = categories[dialogBinding.spinnerCategory.selectedItemPosition].name,
+                quantity = quantity
+            )
+            dialog.dismiss()
+            viewLifecycleOwner.lifecycleScope.launch {
+                repository.updateItem(updated)
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.toast_item_updated, updated.name),
+                    Toast.LENGTH_SHORT
+                ).show()
+                refreshItems()
             }
         }
     }

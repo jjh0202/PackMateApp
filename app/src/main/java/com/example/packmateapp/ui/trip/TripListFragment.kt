@@ -33,7 +33,7 @@ class TripListFragment : Fragment(R.layout.fragment_trip_list) {
 
         adapter = TripAdapter(
             onItemClick = { tripId -> openPackingList(tripId) },
-            onItemLongClick = { trip -> confirmDelete(trip) }
+            onItemLongClick = { trip -> showTripMenu(trip) }
         )
         binding.recyclerTrip.adapter = adapter
 
@@ -56,6 +56,27 @@ class TripListFragment : Fragment(R.layout.fragment_trip_list) {
     private fun openPackingList(tripId: Long) {
         val bundle = Bundle().apply { putLong(NavKeys.TRIP_ID, tripId) }
         findNavController().navigate(R.id.action_tripListFragment_to_packingListFragment, bundle)
+    }
+
+    // 여행 카드를 길게 누르면 "수정 / 삭제" 선택 메뉴
+    private fun showTripMenu(trip: TripEntity) {
+        val menu = arrayOf(getString(R.string.menu_edit), getString(R.string.menu_delete))
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(trip.name)
+            .setItems(menu) { _, which ->
+                when (which) {
+                    0 -> openTripEdit(trip.tripId)
+                    1 -> confirmDelete(trip)
+                }
+            }
+            .setNegativeButton(R.string.btn_cancel, null)
+            .show()
+    }
+
+    // TripAddFragment를 수정 모드로 연다 (tripId 전달)
+    private fun openTripEdit(tripId: Long) {
+        val bundle = Bundle().apply { putLong(NavKeys.TRIP_ID, tripId) }
+        findNavController().navigate(R.id.action_tripListFragment_to_tripAddFragment, bundle)
     }
 
     private fun confirmDelete(trip: TripEntity) {

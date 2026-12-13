@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import com.example.packmateapp.data.entity.PackingItemEntity
 
 @Dao
@@ -20,6 +21,10 @@ interface PackingItemDao {
 
     @Query("UPDATE packing_items SET isPacked = :isPacked WHERE itemId = :itemId")
     suspend fun updatePacked(itemId: Long, isPacked: Boolean)
+
+    // 짐 수정 (이름·카테고리·수량)
+    @Update
+    suspend fun update(item: PackingItemEntity)
 
     @Delete
     suspend fun delete(item: PackingItemEntity)

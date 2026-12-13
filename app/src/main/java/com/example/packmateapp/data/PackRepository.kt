@@ -25,6 +25,8 @@ class PackRepository private constructor(db: AppDatabase) {
 
     suspend fun addTrip(trip: TripEntity): Long = tripDao.insert(trip)
 
+    suspend fun updateTrip(trip: TripEntity) = tripDao.update(trip)
+
     // packing_items는 CASCADE로 함께 삭제된다
     suspend fun deleteTrip(trip: TripEntity) = tripDao.delete(trip)
 
@@ -45,6 +47,8 @@ class PackRepository private constructor(db: AppDatabase) {
     }
 
     suspend fun setPacked(itemId: Long, isPacked: Boolean) = packingItemDao.updatePacked(itemId, isPacked)
+
+    suspend fun updateItem(item: PackingItemEntity) = packingItemDao.update(item)
 
     suspend fun deleteItem(item: PackingItemEntity) = packingItemDao.delete(item)
 

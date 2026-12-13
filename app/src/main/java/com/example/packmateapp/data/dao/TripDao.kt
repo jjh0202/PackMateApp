@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import com.example.packmateapp.data.entity.TripEntity
 
 @Dao
@@ -16,6 +17,10 @@ interface TripDao {
 
     @Query("SELECT * FROM trips WHERE tripId = :tripId")
     suspend fun getById(tripId: Long): TripEntity?
+
+    // 여행 수정
+    @Update
+    suspend fun update(trip: TripEntity)
 
     @Delete
     suspend fun delete(trip: TripEntity)

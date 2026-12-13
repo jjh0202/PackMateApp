@@ -23,7 +23,13 @@
         android:id="@+id/tripAddFragment"
         android:name="com.example.packmateapp.ui.trip.TripAddFragment"
         android:label="@string/label_trip_add"
-        tools:layout="@layout/fragment_trip_add" />
+        tools:layout="@layout/fragment_trip_add">
+        <!-- -1이면 새 여행 추가, 그 외에는 해당 여행 수정 모드 -->
+        <argument
+            android:name="tripId"
+            android:defaultValue="-1L"
+            app:argType="long" />
+    </fragment>
 
     <fragment
         android:id="@+id/packingListFragment"

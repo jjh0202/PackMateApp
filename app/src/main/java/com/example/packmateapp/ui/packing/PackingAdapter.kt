@@ -14,6 +14,7 @@ import com.example.packmateapp.model.ItemCategory
 
 class PackingAdapter(
     private val onCheckedChange: (PackingItemEntity, Boolean) -> Unit,
+    private val onItemNameClick: (PackingItemEntity) -> Unit,
     private val onItemLongClick: (PackingItemEntity) -> Unit
 ) : ListAdapter<PackingItemEntity, PackingAdapter.PackingViewHolder>(DiffCallback) {
 
@@ -49,11 +50,17 @@ class PackingAdapter(
                 onCheckedChange(item, isChecked)
             }
 
+            // 짐 이름을 짧게 누르면 수정, 그 외 영역(체크박스 포함)은 기존처럼 체크만
+            binding.tvItemName.setOnClickListener { onItemNameClick(item) }
             binding.root.setOnClickListener { binding.cbPacked.toggle() }
-            binding.root.setOnLongClickListener {
+
+            // 길게 누르면 삭제 (이름 위에서 길게 눌러도 동일하게 동작)
+            val longClick = { _: android.view.View ->
                 onItemLongClick(item)
                 true
             }
+            binding.root.setOnLongClickListener(longClick)
+            binding.tvItemName.setOnLongClickListener(longClick)
         }
     }
 

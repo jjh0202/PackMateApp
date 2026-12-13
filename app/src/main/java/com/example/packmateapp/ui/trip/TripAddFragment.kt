@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.os.Bundle
 import android.view.View
 import android.widget.ArrayAdapter
+import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -16,6 +17,7 @@ import com.example.packmateapp.data.entity.TripEntity
 import com.example.packmateapp.databinding.FragmentTripAddBinding
 import com.example.packmateapp.databinding.ItemEmojiOptionBinding
 import com.example.packmateapp.util.DateUtils
+import com.example.packmateapp.util.NavKeys
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -28,13 +30,22 @@ class TripAddFragment : Fragment(R.layout.fragment_trip_add) {
 
     private var startDate = ""
     private var selectedEmoji = ""
+    private var emojiOptionViews: List<TextView> = emptyList()
+
+    // -1이면 새 여행 추가, 그 외에는 해당 여행 수정 모드
+    private var tripId = -1L
+    private var editingTrip: TripEntity? = null
+    private val isEditMode get() = tripId != -1L
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentTripAddBinding.bind(view)
         repository = PackRepository.getInstance(requireContext())
+        tripId = arguments?.getLong(NavKeys.TRIP_ID, -1L) ?: -1L
 
-        binding.header.tvHeaderTitle.setText(R.string.title_trip_add)
+        binding.header.tvHeaderTitle.setText(
+            if (isEditMode) R.string.title_trip_edit else R.string.title_trip_add
+        )
         binding.header.btnBack.setOnClickListener { findNavController().popBackStack() }
 
         val emojis = resources.getStringArray(R.array.trip_emojis)
@@ -44,6 +55,8 @@ class TripAddFragment : Fragment(R.layout.fragment_trip_add) {
         setupStartDate()
         setupDaysSpinner()
         setupEmojiOptions(emojis)
+
+        if (isEditMode) loadTripForEdit(restoring = savedInstanceState != null)
 
         binding.btnSave.setOnClickListener {
             val name = binding.etTripName.text.toString().trim()
@@ -64,23 +77,64 @@ class TripAddFragment : Fragment(R.layout.fragment_trip_add) {
                 return@setOnClickListener
             }
 
-            val trip = TripEntity(
-                name = name,
-                place = place,
-                startDate = startDate,
-                days = binding.spinnerDays.selectedItemPosition + 1,
-                emoji = selectedEmoji
-            )
+            val days = binding.spinnerDays.selectedItemPosition + 1
+            val original = editingTrip
             binding.btnSave.isEnabled = false
             viewLifecycleOwner.lifecycleScope.launch {
-                repository.addTrip(trip)
-                Toast.makeText(requireContext(), R.string.toast_trip_added, Toast.LENGTH_SHORT).show()
+                if (original != null) {
+                    // 수정 모드: tripId는 그대로 두고 update → 짐 목록도 그대로 유지
+                    repository.updateTrip(
+                        original.copy(
+                            name = name,
+                            place = place,
+                            startDate = startDate,
+                            days = days,
+                            emoji = selectedEmoji
+                        )
+                    )
+                    Toast.makeText(requireContext(), R.string.toast_trip_updated, Toast.LENGTH_SHORT).show()
+                } else {
+                    repository.addTrip(
+                        TripEntity(
+                            name = name,
+                            place = place,
+                            startDate = startDate,
+                            days = days,
+                            emoji = selectedEmoji
+                        )
+                    )
+                    Toast.makeText(requireContext(), R.string.toast_trip_added, Toast.LENGTH_SHORT).show()
+                }
                 findNavController().popBackStack()
             }
         }
 
         binding.btnCancel.setOnClickListener {
             findNavController().popBackStack()
+        }
+    }
+
+    // 수정 모드: DB에서 기존 여행을 읽어 입력 칸을 채운다.
+    // 화면 회전 등으로 복원 중이면(restoring) 사용자가 고친 값을 덮어쓰지 않는다.
+    private fun loadTripForEdit(restoring: Boolean) {
+        binding.btnSave.isEnabled = false // 불러오기 전에 저장되지 않도록
+        viewLifecycleOwner.lifecycleScope.launch {
+            val trip = repository.getTrip(tripId)
+            if (trip == null) {
+                findNavController().popBackStack()
+                return@launch
+            }
+            editingTrip = trip
+            if (!restoring) {
+                binding.etTripName.setText(trip.name)
+                binding.etPlace.setText(trip.place)
+                startDate = trip.startDate
+                binding.etStartDate.setText(startDate)
+                binding.spinnerDays.setSelection((trip.days - 1).coerceIn(0, binding.spinnerDays.count - 1))
+                selectedEmoji = trip.emoji
+                emojiOptionViews.forEach { it.isSelected = it.text == selectedEmoji }
+            }
+            binding.btnSave.isEnabled = true
         }
     }
 
@@ -125,6 +179,7 @@ class TripAddFragment : Fragment(R.layout.fragment_trip_add) {
                 contentDescription = emoji
             }
         }
+        emojiOptionViews = optionViews
         optionViews.forEach { option ->
             option.isSelected = option.text == selectedEmoji
             option.setOnClickListener {
