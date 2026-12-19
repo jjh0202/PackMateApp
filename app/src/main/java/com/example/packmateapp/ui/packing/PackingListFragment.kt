@@ -52,13 +52,21 @@ class PackingListFragment : Fragment(R.layout.fragment_packing_list) {
         binding.recyclerPacking.adapter = adapter
 
         binding.btnAddItem.setOnClickListener {
+            // 빠르게 두 번 누르면 이미 짐 추가 화면이라 action을 찾지 못해 앱이 죽으므로 확인 후 이동
+            if (findNavController().currentDestination?.id != R.id.packingListFragment) return@setOnClickListener
             val bundle = Bundle().apply { putLong(NavKeys.TRIP_ID, tripId) }
             findNavController().navigate(R.id.action_packingListFragment_to_itemAddFragment, bundle)
         }
 
         binding.btnLoadDefault.setOnClickListener {
+            // 불러오는 동안 다시 누르면 같은 기본 짐이 두 번 들어가므로 버튼을 잠시 막는다
+            binding.btnLoadDefault.isEnabled = false
             viewLifecycleOwner.lifecycleScope.launch {
-                val added = repository.loadDefaultItems(tripId)
+                val added = try {
+                    repository.loadDefaultItems(tripId)
+                } finally {
+                    _binding?.btnLoadDefault?.isEnabled = true
+                }
                 val message = if (added > 0) {
                     getString(R.string.toast_default_loaded, added)
                 } else {

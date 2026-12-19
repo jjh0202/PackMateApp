@@ -38,7 +38,7 @@ class TripListFragment : Fragment(R.layout.fragment_trip_list) {
         binding.recyclerTrip.adapter = adapter
 
         binding.fabAddTrip.setOnClickListener {
-            findNavController().navigate(R.id.action_tripListFragment_to_tripAddFragment)
+            navigateSafely(R.id.action_tripListFragment_to_tripAddFragment)
         }
 
         // 다른 화면에서 돌아올 때마다 onViewCreated가 다시 불리므로 여기서 새로 조회
@@ -55,7 +55,16 @@ class TripListFragment : Fragment(R.layout.fragment_trip_list) {
 
     private fun openPackingList(tripId: Long) {
         val bundle = Bundle().apply { putLong(NavKeys.TRIP_ID, tripId) }
-        findNavController().navigate(R.id.action_tripListFragment_to_packingListFragment, bundle)
+        navigateSafely(R.id.action_tripListFragment_to_packingListFragment, bundle)
+    }
+
+    // 버튼을 빠르게 두 번 누르면 이미 다른 화면으로 넘어간 뒤라 action을 찾지 못해 앱이 죽는다.
+    // 아직 여행 목록 화면일 때만 이동한다.
+    private fun navigateSafely(actionId: Int, args: Bundle? = null) {
+        val navController = findNavController()
+        if (navController.currentDestination?.id == R.id.tripListFragment) {
+            navController.navigate(actionId, args)
+        }
     }
 
     // 여행 카드를 길게 누르면 "수정 / 삭제" 선택 메뉴
@@ -76,7 +85,7 @@ class TripListFragment : Fragment(R.layout.fragment_trip_list) {
     // TripAddFragment를 수정 모드로 연다 (tripId 전달)
     private fun openTripEdit(tripId: Long) {
         val bundle = Bundle().apply { putLong(NavKeys.TRIP_ID, tripId) }
-        findNavController().navigate(R.id.action_tripListFragment_to_tripAddFragment, bundle)
+        navigateSafely(R.id.action_tripListFragment_to_tripAddFragment, bundle)
     }
 
     private fun confirmDelete(trip: TripEntity) {
