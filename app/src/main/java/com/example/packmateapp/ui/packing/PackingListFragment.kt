@@ -23,6 +23,7 @@ import com.example.packmateapp.model.ItemCategory
 import com.example.packmateapp.util.DateUtils
 import com.example.packmateapp.util.NavKeys
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class PackingListFragment : Fragment(R.layout.fragment_packing_list) {
@@ -110,6 +111,11 @@ class PackingListFragment : Fragment(R.layout.fragment_packing_list) {
         val packed = repository.countPacked(tripId)
 
         adapter.submitList(items)
+        binding.bearPack.submit(
+            packed = items.filter { it.isPacked }
+                .map { BearPackView.PileItem(it.itemId, ItemCategory.fromName(it.category).emoji) },
+            totalCount = total
+        )
         binding.tvEmpty.isVisible = items.isEmpty()
 
         val percent = if (total > 0) packed * 100 / total else 0
@@ -125,7 +131,12 @@ class PackingListFragment : Fragment(R.layout.fragment_packing_list) {
             repository.setPacked(item.itemId, isPacked)
             val allPacked = refreshItems()
             // 마지막 짐을 체크해서 전부 챙겨졌을 때만 완료 화면으로 이동
-            if (isPacked && allPacked &&
+            if (!isPacked || !allPacked) return@launch
+            // 곰돌이가 마지막 짐을 쌓고 만세하는 모습을 잠깐 보여 준 뒤 이동
+            delay(COMPLETE_DELAY_MS)
+            // 기다리는 동안 체크를 풀었을 수 있으니 다시 확인
+            val stillAllPacked = repository.countPacked(tripId) == repository.countAll(tripId)
+            if (stillAllPacked &&
                 findNavController().currentDestination?.id == R.id.packingListFragment
             ) {
                 val bundle = Bundle().apply { putLong(NavKeys.TRIP_ID, tripId) }
@@ -208,5 +219,9 @@ class PackingListFragment : Fragment(R.layout.fragment_packing_list) {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val COMPLETE_DELAY_MS = 1200L
     }
 }

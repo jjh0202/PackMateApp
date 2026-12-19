@@ -18,4 +18,12 @@
     <color name="progress_fill">#FF999999</color>
     <color name="progress_track">#FFFFFFFF</color>
     <color name="emoji_selected">#FFDDDDDD</color>
+
+    <!-- 곰돌이 짐 쌓기 -->
+    <color name="bear_fur">#FFC68B59</color>
+    <color name="bear_fur_dark">#FF8B5A2B</color>
+    <color name="bear_muzzle">#FFF1D7B8</color>
+    <color name="bear_face">#FF3B2A20</color>
+    <color name="bear_blush">#80F28B8B</color>
+    <color name="bear_ground">#FFE6E6E6</color>
 </resources>

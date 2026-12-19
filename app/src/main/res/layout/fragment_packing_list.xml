@@ -50,6 +50,14 @@
             tools:text="7 / 10 챙김 (70%)" />
     </LinearLayout>
 
+    <!-- 챙긴 짐이 곰돌이 옆에 쌓이는 화면 -->
+    <com.example.packmateapp.ui.packing.BearPackView
+        android:id="@+id/bear_pack"
+        android:layout_width="match_parent"
+        android:layout_height="150dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_box" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
